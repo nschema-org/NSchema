@@ -261,7 +261,7 @@ public sealed class JsonConsoleReporterTests
     public void ReportCachedPlugins_EmitsRootAndPluginsArray()
     {
         // Arrange
-        var cached = new[] { new CachedPlugin("NSchema.Postgres", SemanticVersion.Parse("4.0.0"), "/c", 2048) };
+        var cached = new[] { new CachedPlugin("NSchema.Postgres", SemanticVersion.Parse("4.0.0"), new FrameworkVersion(10, 0), "/c", 2048) };
 
         // Act
         _sut.ReportCachedPlugins("/root", cached);

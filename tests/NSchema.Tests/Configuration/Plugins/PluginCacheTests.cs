@@ -18,12 +18,16 @@ public sealed class PluginCacheTests : IDisposable
         }
     }
 
+    private static readonly FrameworkVersion Net10 = new(10, 0);
+    private static readonly FrameworkVersion Net11 = new(11, 0);
+
     private static SemanticVersion V(string version) => SemanticVersion.Parse(version);
 
     // Seeds a restored plugin by writing the publish/<id>.dll marker that List/Contains probe for.
-    private void Seed(string packageId, string version)
+    private void Seed(string packageId, string version, FrameworkVersion? framework = null)
     {
-        var publish = _sut.PublishDirectory(packageId, V(version));
+        var cache = framework is null ? _sut : new PluginCache(_root, framework);
+        var publish = cache.PublishDirectory(packageId, V(version));
         Directory.CreateDirectory(publish);
         File.WriteAllText(Path.Combine(publish, packageId + ".dll"), "x");
     }
@@ -65,6 +69,58 @@ public sealed class PluginCacheTests : IDisposable
 
         // Act + Assert
         _sut.List().ShouldHaveSingleItem().Version.ToString().ShouldBe("4.0.0");
+    }
+
+    [Fact]
+    public void List_SameVersionRestoredForTwoFrameworks_ListsEach()
+    {
+        // Arrange
+        Seed("NSchema.Postgres", "4.0.0", Net11);
+        Seed("NSchema.Postgres", "4.0.0", Net10);
+
+        // Act
+        var listed = _sut.List();
+
+        // Assert
+        listed.Select(p => (p.Version.ToString(), p.Framework)).ShouldBe([("4.0.0", Net10), ("4.0.0", Net11)]);
+    }
+
+    [Fact]
+    public void List_SkipsAClosureFromBeforeFrameworksWereKeyed()
+    {
+        // Arrange — the old layout put publish directly under the version.
+        var publish = Path.Combine(_sut.VersionDirectory("NSchema.Postgres", V("4.0.0")), "publish");
+        Directory.CreateDirectory(publish);
+        File.WriteAllText(Path.Combine(publish, "NSchema.Postgres.dll"), "x");
+
+        // Act + Assert
+        _sut.List().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Contains_FalseForAVersionRestoredOnlyForAnotherFramework()
+    {
+        // Arrange
+        Seed("NSchema.Postgres", "4.0.0", Net10);
+
+        // Act + Assert
+        new PluginCache(_root, Net10).Contains("NSchema.Postgres", V("4.0.0")).ShouldBeTrue();
+        new PluginCache(_root, Net11).Contains("NSchema.Postgres", V("4.0.0")).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Remove_VersionRestoredForTwoFrameworks_RemovesBoth()
+    {
+        // Arrange
+        Seed("NSchema.Postgres", "4.0.0", Net10);
+        Seed("NSchema.Postgres", "4.0.0", Net11);
+
+        // Act
+        var removed = _sut.Remove("NSchema.Postgres", V("4.0.0"));
+
+        // Assert
+        removed.Select(p => p.Framework).ShouldBe([Net10, Net11]);
+        Directory.Exists(_sut.VersionDirectory("NSchema.Postgres", V("4.0.0"))).ShouldBeFalse();
     }
 
     [Fact]

@@ -138,6 +138,13 @@ internal static class PluginDiagnostics
             "NSchema needs the .NET SDK ('dotnet') on your PATH to resolve plugins, but it could not be found.");
 
     /// <summary>
+    /// No installed .NET SDK can build for the framework this build of the CLI targets.
+    /// </summary>
+    public static Diagnostic SdkCannotTargetHost(FrameworkVersion framework) =>
+        Diagnostic.Error(Source, "sdk-cannot-target-host",
+            $"NSchema is running as a {framework} build, but no installed .NET SDK can restore plugins for {framework}. Install a .NET SDK that supports it.");
+
+    /// <summary>
     /// A <c>dotnet</c> invocation that plugin resolution depends on exited non-zero.
     /// </summary>
     public static Diagnostic DotnetFailed(int exitCode, string output) =>

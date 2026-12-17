@@ -139,6 +139,47 @@ public sealed class PluginLoaderTests : IDisposable
     }
 
     [Fact]
+    public void Load_ProjectInsideARepoPinningAnUnavailableSdk_StillRestores()
+    {
+        // Arrange — the project sits inside a repo whose global.json selects an SDK that cannot build for this
+        // host. The restore must choose its own SDK, or it fails before it starts.
+        var repoRoot = Directory.CreateTempSubdirectory("nschema-sdk-pin-repo-");
+        File.WriteAllText(Path.Combine(repoRoot.FullName, "global.json"),
+            """
+            { "sdk": { "version": "1.0.0", "rollForward": "disable" } }
+            """);
+        var project = Directory.CreateDirectory(Path.Combine(repoRoot.FullName, "db"));
+
+        try
+        {
+            // Act
+            var plugins = new PluginLoader(project.FullName, _cacheRoot)
+                .Load(new PackageId("NSchema.Sqlite"), PublishedPlugins.Sqlite)
+                .Require();
+
+            // Assert
+            plugins.OfType<INSchemaDatabasePlugin>().ShouldHaveSingleItem();
+        }
+        finally
+        {
+            repoRoot.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Load_RestoresForTheHostFramework()
+    {
+        // Arrange
+        var loader = new PluginLoader(_projectDirectory, _cacheRoot);
+
+        // Act
+        loader.Load(Package, Version).Require();
+
+        // Assert
+        new PluginCache(_cacheRoot).List().ShouldHaveSingleItem().Framework.ShouldBe(FrameworkVersion.Host);
+    }
+
+    [Fact]
     public void Load_WithoutRestore_WhenNotCached_FailsWithDiagnostic()
     {
         // Arrange — a fresh cache, so the plugin is not present.

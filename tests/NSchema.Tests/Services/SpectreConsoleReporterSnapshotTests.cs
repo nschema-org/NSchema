@@ -180,8 +180,8 @@ public sealed class SpectreConsoleReporterSnapshotTests
 
     private static CachedPlugin[] CachedPlugins() =>
     [
-        new CachedPlugin("NSchema.Postgres", SemanticVersion.Parse("4.0.0"), "/c", 2 * 1024 * 1024),
-        new CachedPlugin("NSchema.Sqlite", SemanticVersion.Parse("4.2.0"), "/s", 512),
+        new CachedPlugin("NSchema.Postgres", SemanticVersion.Parse("4.0.0"), new FrameworkVersion(10, 0), "/c", 2 * 1024 * 1024),
+        new CachedPlugin("NSchema.Sqlite", SemanticVersion.Parse("4.2.0"), new FrameworkVersion(11, 0), "/s", 512),
     ];
 
     [Fact]

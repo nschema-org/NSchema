@@ -318,6 +318,7 @@ internal sealed class SpectreConsoleReporter : IConsoleReporter
             .RoundedBorder()
             .AddColumn("Package")
             .AddColumn("Version")
+            .AddColumn("Framework")
             .AddColumn(new TableColumn("Size").RightAligned());
 
         foreach (var plugin in plugins)
@@ -325,6 +326,7 @@ internal sealed class SpectreConsoleReporter : IConsoleReporter
             table.AddRow(
                 Markup.Escape(plugin.PackageId.Value),
                 Markup.Escape(plugin.Version.ToString()),
+                Markup.Escape(plugin.Framework.ToString()),
                 Markup.Escape(FormatSize(plugin.SizeBytes)));
         }
 

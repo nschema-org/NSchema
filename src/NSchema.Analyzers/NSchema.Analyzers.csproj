@@ -2,7 +2,8 @@
 
   <PropertyGroup>
     <!-- Analyzers run inside the compiler and the IDE, so they must target netstandard2.0. -->
-    <TargetFramework>netstandard2.0</TargetFramework>
+    <!--suppress MsbuildTargetFrameworkTagInspection: Uses TargetFrameworks to override the parent. -->
+    <TargetFrameworks>netstandard2.0</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
