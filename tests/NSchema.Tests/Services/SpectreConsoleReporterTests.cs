@@ -415,7 +415,7 @@ public sealed class SpectreConsoleReporterTests
     public void ReportCachedPlugins_WritesPackageVersionAndHumanReadableSize()
     {
         // Act — 2 MiB renders as a compact binary size.
-        _sut.ReportCachedPlugins("/cache/root", [new CachedPlugin("NSchema.Postgres", SemanticVersion.Parse("4.0.0"), "/c", 2 * 1024 * 1024)]);
+        _sut.ReportCachedPlugins("/cache/root", [new CachedPlugin("NSchema.Postgres", SemanticVersion.Parse("4.0.0"), new FrameworkVersion(10, 0), "/c", 2 * 1024 * 1024)]);
 
         // Assert
         _out.Output.ShouldContain("NSchema.Postgres");
@@ -427,7 +427,7 @@ public sealed class SpectreConsoleReporterTests
     public void ReportCachedPlugins_QuietVerbosity_WritesTheCountAndSize()
     {
         // Act
-        Build(Verbosity.Quiet).ReportCachedPlugins("/cache/root", [new CachedPlugin("NSchema.Postgres", SemanticVersion.Parse("4.0.0"), "/c", 2 * 1024 * 1024)]);
+        Build(Verbosity.Quiet).ReportCachedPlugins("/cache/root", [new CachedPlugin("NSchema.Postgres", SemanticVersion.Parse("4.0.0"), new FrameworkVersion(10, 0), "/c", 2 * 1024 * 1024)]);
 
         // Assert
         _out.Output.ShouldContain("/cache/root");

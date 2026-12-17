@@ -117,7 +117,7 @@ public sealed class JsonConsoleReporterSnapshotTests
     {
         Build(Verbosity.Normal).ReportCachedPlugins("/cache/root",
         [
-            new CachedPlugin("NSchema.Postgres", SemanticVersion.Parse("4.0.0"), "/c", 2 * 1024 * 1024),
+            new CachedPlugin("NSchema.Postgres", SemanticVersion.Parse("4.0.0"), new FrameworkVersion(10, 0), "/c", 2 * 1024 * 1024),
         ]);
 
         return VerifyStreams();

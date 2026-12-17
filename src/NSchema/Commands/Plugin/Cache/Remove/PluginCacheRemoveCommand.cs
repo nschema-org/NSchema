@@ -62,7 +62,7 @@ internal static class PluginCacheRemoveCommand
 
         foreach (var entry in removed)
         {
-            reporter.Success($"Removed {entry.PackageId} {entry.Version} from the cache.");
+            reporter.Success($"Removed {entry.PackageId} {entry.Version} ({entry.Framework}) from the cache.");
         }
 
         return Task.CompletedTask;

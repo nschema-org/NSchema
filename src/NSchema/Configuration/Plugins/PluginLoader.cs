@@ -22,7 +22,7 @@ internal sealed class PluginLoader(string projectDirectory, string? cacheRoot = 
 
     // A cold restore (dotnet publish of the full dependency closure) can take tens of seconds;
     // under contention every waiter but the first only blocks for that one restore.
-    private static readonly TimeSpan _restoreLockTimeout = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan RestoreLockTimeout = TimeSpan.FromMinutes(5);
 
     /// <summary>
     /// Exposes the plugin cache to check for available plugins.
@@ -33,7 +33,7 @@ internal sealed class PluginLoader(string projectDirectory, string? cacheRoot = 
     /// Loads the plugin(s) the given package contains at the given version, restoring the package on first use.
     /// </summary>
     /// <param name="packageId">The plugin's NuGet package id.</param>
-    /// <param name="version">The pinned version, keying the cache layout.</param>
+    /// <param name="version">The pinned version, keying the cache layout alongside the host's framework.</param>
     /// <param name="allowRestore">Whether a missing plugin may be restored, or must already be cached.</param>
     public Result<IReadOnlyList<INSchemaPlugin>> Load(PackageId packageId, SemanticVersion version, bool allowRestore = true)
     {
@@ -172,7 +172,7 @@ internal sealed class PluginLoader(string projectDirectory, string? cacheRoot = 
     // so the range decides whether they count, not the feed query.
     private IReadOnlyList<SemanticVersion> AvailableVersions(PackageId packageId)
     {
-        var json = RunDotnet("package", "search", packageId.Value, "--exact-match", "--prerelease", "--format", "json").Require();
+        var json = RunDotnet(projectDirectory, "package", "search", packageId.Value, "--exact-match", "--prerelease", "--format", "json").Require();
 
         using var document = JsonDocument.Parse(json);
         var versions = new List<SemanticVersion>();
@@ -213,8 +213,8 @@ internal sealed class PluginLoader(string projectDirectory, string? cacheRoot = 
         }
 
         // Concurrent runs share this cache, so serialize the restore of a given version across processes.
-        Directory.CreateDirectory(Cache.VersionDirectory(packageId, version));
-        using var restoreLock = FileLock.Acquire(Cache.LockFile(packageId, version), _restoreLockTimeout);
+        Directory.CreateDirectory(Cache.FrameworkDirectory(packageId, version));
+        using var restoreLock = FileLock.Acquire(Cache.LockFile(packageId, version), RestoreLockTimeout);
         if (restoreLock is null)
         {
             return PluginDiagnostics.RestoreTimeout(packageId, version);
@@ -230,7 +230,7 @@ internal sealed class PluginLoader(string projectDirectory, string? cacheRoot = 
         // the project file, so this is what lets the user's own sources apply.
         var projectDir = ScratchDirectory(packageId, version);
         Directory.CreateDirectory(projectDir);
-        File.WriteAllText(Path.Combine(projectDir, SynthAssemblyName + ".csproj"), SynthProject(packageId.Value, restoreVersion));
+        File.WriteAllText(Path.Combine(projectDir, SynthAssemblyName + ".csproj"), SynthProject(packageId.Value, restoreVersion, Cache.Framework));
 
         // NuGet configuration is the only thing the synth build should inherit from its surroundings. MSBuild
         // walks the same tree for its directory files — a repo using central package management would reject
@@ -240,6 +240,10 @@ internal sealed class PluginLoader(string projectDirectory, string? cacheRoot = 
             File.WriteAllText(Path.Combine(projectDir, stopper), "<Project />");
         }
 
+        // The SDK is chosen from the working directory, and a global.json further up may pin one too old to target
+        // this host's framework. That pin governs the user's own builds, not this one.
+        File.WriteAllText(Path.Combine(projectDir, "global.json"), "{}");
+
         // Publish into a staging dir and atomically rename it onto the publish dir, so the lock-free fast path above
         // never sees a partially-populated closure.
         var staging = Cache.StagingDirectory(packageId, version);
@@ -248,10 +252,13 @@ internal sealed class PluginLoader(string projectDirectory, string? cacheRoot = 
             Directory.Delete(staging, recursive: true);
         }
 
-        var publish = RunDotnet("publish", Path.Combine(projectDir, SynthAssemblyName + ".csproj"), "-c", "Release", "-o", staging);
+        var publish = RunDotnet(projectDir, "publish", Path.Combine(projectDir, SynthAssemblyName + ".csproj"), "-c", "Release", "-o", staging);
         if (publish.IsFailure)
         {
-            return Result.Failure<string>(publish.Diagnostics);
+            // NETSDK1045: no installed SDK can target the framework this host was built for.
+            return publish.Errors.Any(e => e.Message.Contains("NETSDK1045", StringComparison.Ordinal))
+                ? PluginDiagnostics.SdkCannotTargetHost(Cache.Framework)
+                : Result.Failure<string>(publish.Diagnostics);
         }
 
         if (!File.Exists(Path.Combine(staging, packageId.Value + ".dll")))
@@ -272,11 +279,11 @@ internal sealed class PluginLoader(string projectDirectory, string? cacheRoot = 
     }
 
     // EnableDynamicLoading emits the .deps.json and copies the full dependency closure that the load context needs.
-    private static string SynthProject(string packageId, string version) =>
+    private static string SynthProject(string packageId, string version, FrameworkVersion framework) =>
         $"""
          <Project Sdk="Microsoft.NET.Sdk">
            <PropertyGroup>
-             <TargetFramework>net10.0</TargetFramework>
+             <TargetFramework>{framework}</TargetFramework>
              <EnableDynamicLoading>true</EnableDynamicLoading>
              <IsPackable>false</IsPackable>
            </PropertyGroup>
@@ -286,8 +293,6 @@ internal sealed class PluginLoader(string projectDirectory, string? cacheRoot = 
          </Project>
          """;
 
-    // Runs 'dotnet' and returns its standard output on success. Launching the external process is a genuine
-    // external-code boundary, so catching a missing SDK is correct here.
     private string ScratchDirectory(PackageId packageId, SemanticVersion version) =>
         Path.Combine(projectDirectory, ".nschema", "restore", packageId.Value, version.ToString());
 
@@ -304,16 +309,16 @@ internal sealed class PluginLoader(string projectDirectory, string? cacheRoot = 
         }
     }
 
-    private Result<string> RunDotnet(params string[] args)
+    // Runs 'dotnet' and returns its standard output on success. Launching the external process is a genuine
+    // external-code boundary, so catching a missing SDK is correct here.
+    private static Result<string> RunDotnet(string workingDirectory, params string[] args)
     {
         var startInfo = new ProcessStartInfo("dotnet")
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
-            // Anchored at the project, so source resolution (dotnet package search) reads the same NuGet
-            // configuration chain the restore does.
-            WorkingDirectory = projectDirectory,
+            WorkingDirectory = workingDirectory,
         };
 
         foreach (var arg in args)

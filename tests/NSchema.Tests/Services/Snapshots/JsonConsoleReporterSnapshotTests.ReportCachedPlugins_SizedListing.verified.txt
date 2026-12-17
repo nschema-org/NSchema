@@ -1,4 +1,4 @@
 ﻿── stdout ──
-{"cacheRoot":"/cache/root","plugins":[{"packageId":"NSchema.Postgres","version":"4.0.0","path":"/c","sizeBytes":2097152}]}
+{"cacheRoot":"/cache/root","plugins":[{"packageId":"NSchema.Postgres","version":"4.0.0","framework":"net10.0","path":"/c","sizeBytes":2097152}]}
 
 ── stderr ──

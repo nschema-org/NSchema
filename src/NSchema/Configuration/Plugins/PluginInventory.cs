@@ -46,6 +46,6 @@ internal static class PluginInventory
             reference.PackageId,
             reference.Version,
             restored,
-            restored ? cache.VersionDirectory(reference.PackageId, reference.Version!) : null);
+            restored ? cache.FrameworkDirectory(reference.PackageId, reference.Version!) : null);
     }
 }

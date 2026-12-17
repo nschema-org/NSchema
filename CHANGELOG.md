@@ -15,6 +15,19 @@ one, and are called out explicitly in this changelog.
 Entries up to and including 5.12.0 predate the repository merge and cover the CLI package alone; the engine's pre-merge history is preserved at
 `src/NSchema.Core/CHANGELOG.md`.
 
+## [5.15.0] - 2026-12-17
+
+### Added
+
+- **.NET 11 support.** The `nschema` tool and `NSchema.Core` now target .NET 11 in addition to .NET 10.
+- **Plugins are restored for the same .NET version you run `nschema` as.** To avoid sharing packages across major versions.
+- **`plugin cache list` includes the target framework**, as a `Framework` column and a `framework` field under `--json`.
+
+### Changed
+
+- **The plugin cache is keyed by framework as well as version.** Plugins already in the cache are restored again on first use, so run `nschema plugin cache clear` first.
+- **Plugin restore no longer follows a `global.json` above the project.** A pinned SDK too old to build for the running `nschema` used to fail the restore.
+
 ## [5.14.0] - 2026-10-07
 
 ### Added
@@ -445,6 +458,7 @@ Initial release of the NSchema CLI. `dotnet tool install -g nschema`
 
 See https://nschema.dev for full documentation.
 
+[5.15.0]: https://github.com/nschema-org/NSchema/compare/v5.14.0...v5.15.0
 [5.14.0]: https://github.com/nschema-org/NSchema/compare/v5.13.0...v5.14.0
 [5.13.0]: https://github.com/nschema-org/NSchema/compare/v5.12.0...v5.13.0
 [5.12.0]: https://github.com/nschema-org/NSchema/compare/v5.11.5...v5.12.0

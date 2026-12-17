@@ -41,7 +41,8 @@ dotnet test  tests/NSchema.Core.Tests --filter "FullyQualifiedName~DatabaseCompa
   full-solution `dotnet test` needs **Docker**.
 - `TreatWarningsAsErrors` and `GenerateDocumentationFile` are on — builds fail on warnings, and the build packs the
   packages (`GeneratePackageOnBuild`; shared package metadata and the single `<Version>` live in
-  `Directory.Build.props`). Target framework is `net10.0`.
+  `Directory.Build.props`). The projects multi-target `net10.0` and `net11.0`, so `dotnet test` runs every suite once
+  per framework and needs both runtimes.
 
 ## Where an operation lives: Core vs CLI
 
@@ -207,9 +208,11 @@ A provider/backend is a NuGet package implementing a contract from `NSchema.Core
 `GetScaffoldTemplate(ScaffoldContext)`, and a `Configure(NSchemaApplicationBuilder, PluginConfig)` returning a
 `Result` (success, or aggregated errors — it does **not** throw, so `doctor` can report a misconfigured
 plugin). `Configuration/Plugins/PluginLoader` turns a `PluginReference` into live instances: it synthesizes an
-`EnableDynamicLoading` project, shells `dotnet publish` to materialise the pinned package's dependency closure into a
-per-version cache under `~/.nschema/plugins` (whose on-disk layout is owned by `Configuration/Plugins/PluginCache` — the
-loader delegates all path math to it), and loads it into an isolated `AssemblyLoadContext` that **defers
+`EnableDynamicLoading` project targeting **the framework this build of the CLI targets** (`TargetFramework.Host` — the tool
+ships a `net10.0` and a `net11.0` build, and a closure restored for one is not valid for the other), shells
+`dotnet publish` to materialise the pinned package's dependency closure into a per-version, per-framework cache under
+`~/.nschema/plugins` (whose on-disk layout is owned by `Configuration/Plugins/PluginCache` — the loader delegates all
+path math to it), and loads it into an isolated `AssemblyLoadContext` that **defers
 `NSchema.Core` + the framework assemblies to the host** (so contract types unify across the boundary) while isolating the
 plugin's own deps (Npgsql, the AWS SDK, …). The host rejects a plugin whose referenced `NSchema.Core` **major** differs.
 `CliApplicationBuilder` resolves the plugin by capability (the package's `INSchemaDatabasePlugin` /
