@@ -22,6 +22,7 @@ Entries up to and including 5.12.0 predate the repository merge and cover the CL
 - **.NET 11 support.** The `nschema` tool and `NSchema.Core` now target .NET 11 in addition to .NET 10.
 - **Plugins are restored for the same .NET version you run `nschema` as.** To avoid sharing packages across major versions.
 - **`plugin cache list` includes the target framework**, as a `Framework` column and a `framework` field under `--json`.
+- **`NSchema.Core` depends on `Microsoft.Extensions.*` 11 when built for .NET 11**, and stays on 10 for .NET 10.
 
 ### Changed
 
