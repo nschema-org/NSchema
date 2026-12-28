@@ -64,7 +64,7 @@ while `validate` touches no infra yet orchestrates parse+diff. Applied **in orde
    `IDatabaseStateManager` (`app.State`), with untaint taking the declaration's body hash from `app.ProjectDefinition`;
    plugin list / show / cache list / remove / clear — thin over the local plugin cache (`PluginCache`) and
    project config; init, format. The `completion` group is not CLI code at all — it, the suggest directive, and
-   first-run auto-install come from the external `Wolfe.CommandLine` package, wired in `RootCommand`/`Program.cs`.)*
+   first-run auto-install come from the external `Wolfe.Toolbox.CommandLine` package, wired in `RootCommand`/`Program.cs`.)*
 
 The reusable behaviour for these commands lives in Core (the contracts and their implementations); the CLI command is
 just a caller, so there's no Core operation to wrap it. Exposing a primitive publicly for the CLI to consume is a
@@ -246,7 +246,7 @@ rather than a rendering, and the command writes them raw — `completion <shell>
 the recorded payload verbatim (so pull/push round-trips byte-for-byte), `script hash <name>` a bare hash so
 `$(nschema script hash x)` works, `format` the formatted source plus the compiler-style file list and
 `path(line,col): message` errors an editor or CI problem matcher parses. (`completion` behaves the same way — raw
-script on stdout, narrated install/uninstall — but as the `Wolfe.CommandLine` package's command group its writes happen
+script on stdout, narrated install/uninstall — but as the `Wolfe.Toolbox.CommandLine` package's command group its writes happen
 outside the reporter.) One command splits *within itself* on exactly this line — `script hash`'s listing form goes
 through `ReportScriptHashes` while its single-value form writes raw — and `announceEnvironment` is
 computed per-invocation (`announceEnvironment: parseResult.GetValue(NameArgument) is null`) so the banner is suppressed
@@ -419,7 +419,7 @@ Built-in operations (`src/NSchema.Core/Operations/`):
 - `NSchema.Tests` disables test parallelization assembly-wide (`[assembly: CollectionBehavior(DisableTestParallelization = true)]`
   in `AssemblyInfo.cs`) because config resolution reads and mutates process-global state — environment variables, and the
   current working directory via `--directory`. Tests that touch that state restore it: env-var tests (e.g.
-  `OptionBindingTests`, `ConsoleFactoryTests`) snapshot and clear the variables they use in their constructor and
+  `OptionBindingTests`, `CommonOptionsTests`) snapshot and clear the variables they use in their constructor and
   `Dispose`, and the cwd-changing tests (`ConfigurationFactoryTests`) save and restore the working directory.
 
 ## When writing documentation and XML/code comments

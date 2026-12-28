@@ -23,7 +23,7 @@ internal sealed class SpectreConsoleReporter : IConsoleReporter
     /// <param name="console">The console for informational output (typically stdout).</param>
     /// <param name="verbosity">Decides which narration to show and whether artifacts summarize, per <c>--quiet</c> / <c>--verbose</c>.</param>
     public SpectreConsoleReporter(IAnsiConsole console, Verbosity verbosity)
-        : this(console, ConsoleFactory.CreateStandardError(console), verbosity) { }
+        : this(console, console.CreateStandardError(), verbosity) { }
 
     /// <param name="output">The console for informational output (typically stdout).</param>
     /// <param name="error">The console for errors and warnings (typically stderr).</param>

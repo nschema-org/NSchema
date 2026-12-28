@@ -5,6 +5,7 @@ using NSchema.Configuration.Plugins;
 using NSchema.Plugins;
 using NSchema.Project.Nsql;
 using Spectre.Console;
+using Wolfe.Toolbox.Spectre;
 
 namespace NSchema.Tests.Commands;
 
@@ -29,19 +30,21 @@ public sealed class EphemeralEndToEndTests : IDisposable
     /// </summary>
     private const string CaptureWidth = "200";
 
+    private const string ColumnsVariable = "COLUMNS";
+
     private static SemanticVersion SqliteVersion => PublishedPlugins.Sqlite;
 
     private readonly string _projectDirectory = Directory.CreateTempSubdirectory("nschema-ephemeral-").FullName;
     private readonly string _originalDirectory = Directory.GetCurrentDirectory();
     private readonly IAnsiConsole _originalConsole = AnsiConsole.Console;
     private readonly TextWriter _originalError = Console.Error;
-    private readonly string? _originalColumns = Environment.GetEnvironmentVariable(EnvironmentVariables.Columns);
+    private readonly string? _originalColumns = Environment.GetEnvironmentVariable(ColumnsVariable);
 
-    public EphemeralEndToEndTests() => Environment.SetEnvironmentVariable(EnvironmentVariables.Columns, CaptureWidth);
+    public EphemeralEndToEndTests() => Environment.SetEnvironmentVariable(ColumnsVariable, CaptureWidth);
 
     public void Dispose()
     {
-        Environment.SetEnvironmentVariable(EnvironmentVariables.Columns, _originalColumns);
+        Environment.SetEnvironmentVariable(ColumnsVariable, _originalColumns);
         AnsiConsole.Console = _originalConsole;
         Console.SetError(_originalError);
         Directory.SetCurrentDirectory(_originalDirectory);
@@ -95,7 +98,7 @@ public sealed class EphemeralEndToEndTests : IDisposable
     {
         var output = new StringWriter();
         var error = new StringWriter();
-        AnsiConsole.Console = ConsoleFactory.Create(output, colorDisabled: true);
+        AnsiConsole.Console = ConsoleFactory.Create(output, color: false);
         Console.SetError(error);
 
         var exitCode = await NSchema.Commands.RootCommand.Create()

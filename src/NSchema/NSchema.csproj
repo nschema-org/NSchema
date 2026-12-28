@@ -31,7 +31,8 @@
     <PackageReference Include="FluentValidation" />
     <PackageReference Include="Spectre.Console" />
     <PackageReference Include="System.CommandLine" />
-    <PackageReference Include="Wolfe.CommandLine" />
+    <PackageReference Include="Wolfe.Toolbox.CommandLine" />
+    <PackageReference Include="Wolfe.Toolbox.Spectre" />
   </ItemGroup>
 
   <ItemGroup>

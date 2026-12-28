@@ -23,7 +23,7 @@ internal static class ReporterFactory
         // Markdown owns stdout, so its narration goes through a stderr Spectre reporter — the same
         // results-on-stdout / logs-on-stderr split the JSON path uses — keeping the piped Markdown
         // (e.g. into $GITHUB_STEP_SUMMARY) uncontaminated.
-        OutputFormat.Markdown => new MarkdownConsoleReporter(ConsoleFactory.CreateStandardError(AnsiConsole.Console), verbosity),
+        OutputFormat.Markdown => new MarkdownConsoleReporter(AnsiConsole.Console.CreateStandardError(), verbosity),
         _ => new SpectreConsoleReporter(AnsiConsole.Console, verbosity),
     };
 
