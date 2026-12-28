@@ -16,7 +16,7 @@ using NSchema.Commands.Script;
 using NSchema.Commands.State;
 using NSchema.Commands.Validate;
 using NSchema.Configuration;
-using Wolfe.CommandLine;
+using Wolfe.Toolbox.CommandLine;
 
 namespace NSchema.Commands;
 

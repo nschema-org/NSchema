@@ -7,6 +7,7 @@ using NSchema.Plan.Domain;
 using NSchema.State.Domain;
 using NSchema.State.Locks;
 using Spectre.Console;
+using Wolfe.Toolbox.Spectre;
 
 namespace NSchema.Services.Reporting;
 
@@ -30,7 +31,7 @@ internal sealed class JsonConsoleReporter : IConsoleReporter
 
         // The confirmation prompt renders on stderr — where the narration lives — so stdout stays a byte-clean
         // result stream. Built lazily: most JSON runs never prompt.
-        _interaction = new Lazy<IAnsiConsole>(() => interaction ?? ConsoleFactory.Create(Console.Error, colorDisabled: false));
+        _interaction = new Lazy<IAnsiConsole>(() => interaction ?? ConsoleFactory.Create(Console.Error));
     }
 
     public void Report(MessageKind kind, string message)

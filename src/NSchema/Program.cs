@@ -1,7 +1,8 @@
 using NSchema.Commands;
 using NSchema.Configuration;
 using Spectre.Console;
-using Wolfe.CommandLine.Completions;
+using Wolfe.Toolbox.CommandLine.Completions;
+using Wolfe.Toolbox.Spectre;
 
 var root = RootCommand.Create();
 var parseResult = root.Parse(args);
@@ -10,7 +11,7 @@ var parseResult = root.Parse(args);
 var configuration = new System.CommandLine.InvocationConfiguration { EnableDefaultExceptionHandler = false };
 
 var colorDisabled = CommonOptions.NoColor.GetValueOrDefault(parseResult, false);
-AnsiConsole.Console = ConsoleFactory.Create(Console.Out, colorDisabled);
+AnsiConsole.Console = ConsoleFactory.Create(Console.Out, color: !colorDisabled);
 
 var reporter = ReporterFactory.CreateReporter(parseResult);
 
